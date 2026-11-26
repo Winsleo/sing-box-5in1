@@ -240,6 +240,23 @@ jq -n \
   }' > "$SBOX_DIR/config.json"
 chmod 600 "$SBOX_DIR/config.json"
 
+# Optional: HTTP proxy on Tailscale (for private-network clients).
+# Only added if Tailscale is installed and has an IPv4 address.
+# Listens on the Tailscale IP only (never on the public interface), port 8080.
+# Clients on the tailnet can then use: http_proxy=http://<tailscale-ip>:8080
+# No auth: the Tailscale network itself is the access control (WireGuard mesh).
+if command -v tailscale >/dev/null 2>&1; then
+  TS_IP="$(tailscale ip -4 2>/dev/null | head -n1 || true)"
+  if [[ -n "$TS_IP" ]]; then
+    echo "==> Tailscale detected ($TS_IP), adding HTTP proxy inbound on $TS_IP:8080..."
+    jq --arg ts_ip "$TS_IP" \
+      '.inbounds += [{type: "http", tag: "http-proxy-tailscale", listen: $ts_ip, listen_port: 8080}]' \
+      "$SBOX_DIR/config.json" > "$SBOX_DIR/config.json.tmp" && mv "$SBOX_DIR/config.json.tmp" "$SBOX_DIR/config.json"
+    chmod 600 "$SBOX_DIR/config.json"
+    echo "    HTTP proxy on Tailscale: http://$TS_IP:8080"
+  fi
+fi
+
 cat > /etc/systemd/system/sing-box.service <<EOF
 [Unit]
 Description=sing-box service
@@ -286,6 +303,7 @@ proxies:
     network: tcp
     tls: true
     servername: $REALITY_TARGET
+    client-fingerprint: chrome
     reality-opts:
       public-key: $REALITY_PUB
       short-id: $SHORT_ID

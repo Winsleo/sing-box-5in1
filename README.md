@@ -17,9 +17,13 @@ on your server.
 | TUIC v5 | 8444/udp | QUIC-based, BBR congestion control |
 | VMess + WS + TLS | 8445/tcp | Self-signed cert; use your own domain + ACME cert for best results |
 | AnyTLS | 8446/tcp | Self-signed cert |
+| HTTP proxy (Tailscale only) | 8080/tcp | Only if Tailscale is installed. Listens on the Tailscale IP, never public. For headless servers on the same tailnet: `http_proxy=http://<tailscale-ip>:8080` |
 
 All five are supported by Clash Verge (Mihomo core). The installer writes a
-ready-to-import `clash.yaml` plus one share link per protocol.
+ready-to-import `clash.yaml` plus one share link per protocol. The generated
+`clash.yaml` VLESS entry includes `client-fingerprint: chrome`, which Mihomo
+requires for the Reality handshake (without it, VLESS connects fail with
+`REALITY: processed invalid connection`).
 
 ## Install (one command, as root)
 
